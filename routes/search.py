@@ -1,19 +1,14 @@
-from fastapi import FastAPI
+from fastapi import APIRouter
 
-app = FastAPI()
-
-
-@app.get("/")
-def home():
-    return {"message": "TierSOS API funktioniert!"}
+router = APIRouter()
 
 
-@app.get("/api/v1/search")
+@router.get("/api/v1/search")
 def search_practices(
         latitude: float,
         longitude: float,
         species: str | None = None,
-        only_available: bool | None =None
+        only_available: bool | None = None
 ):
     """
     Sucht nach Tierarztpraxen und Tierkliniken.
