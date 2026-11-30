@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 router = APIRouter()
 
-
+# Registriert einen GET-Endpunkt bei FastAPI.
 @router.get("/api/v1/search")
 def search_practices(
         latitude: float,
@@ -23,4 +23,8 @@ def search_practices(
 
     :return: JSON
     """
-    pass
+    practices = []
+
+    if species is not None:
+        # Praxen nach Tierart filtern
+        pass

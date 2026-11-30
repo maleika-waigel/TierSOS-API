@@ -3,7 +3,6 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy import text
 
 
 load_dotenv()
