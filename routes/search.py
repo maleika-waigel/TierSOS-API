@@ -2,6 +2,12 @@ from fastapi import APIRouter
 
 router = APIRouter()
 
+
+@router.get("/api/v1/veterinary-practices")
+def get_all_veterinary_practices():
+    pass
+
+
 # Registriert einen GET-Endpunkt bei FastAPI.
 @router.get("/api/v1/search")
 def search_practices(
