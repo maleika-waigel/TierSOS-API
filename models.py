@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import ForeignKey, String, DateTime, Float, UniqueConstraint, Time
+from sqlalchemy import ForeignKey, String, DateTime, Float, UniqueConstraint, Time, Boolean
 from datetime import datetime, timezone, time
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
@@ -26,7 +26,11 @@ class VeterinaryPractice(Base):
     email: Mapped[str | None] = mapped_column(String(255))
     website: Mapped[str | None] = mapped_column(String(255))
     opening_hours: Mapped[list["OpeningHours"]] = relationship(back_populates="practice")
+    emergency_duty: Mapped[list["EmergencyDuty"]] = relationship(back_populates="practice")
     favorites: Mapped[list["Favorite"]] = relationship(back_populates="practice")
+    practice_species: Mapped[list["PracticeSpecies"]] = relationship(
+        back_populates="practice"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -54,11 +58,42 @@ class OpeningHours(Base):
     closes_at: Mapped[time] = mapped_column(Time, nullable=False)
 
 
+class EmergencyDuty(Base):
+    __tablename__ = 'emergency_duty'
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    practice_id: Mapped[int] = mapped_column(ForeignKey(
+        "veterinary_practice.id"),
+        nullable=False
+    )
+    practice: Mapped["VeterinaryPractice"] = relationship(
+        back_populates="emergency_duty"
+    )
+    valid_from: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+    valid_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+    is_permanent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    source: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+    verification_status: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
 class Species(Base):
     __tablename__ = 'species'
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    practice_species: Mapped[list["PracticeSpecies"]] = relationship(
+        back_populates="species"
+    )
 
 
 class PracticeSpecies(Base):
@@ -73,30 +108,12 @@ class PracticeSpecies(Base):
         nullable=False
     )
     species_id: Mapped[int] = mapped_column(ForeignKey("species.id"), nullable=False)
-
-
-class EmergencyDuty(Base):
-    __tablename__ = 'emergency_duty'
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    practice_id: Mapped[int] = mapped_column(ForeignKey(
-        "veterinary_practice.id"),
-        nullable=False
+    species: Mapped["Species"] = relationship(
+        back_populates="practice_species"
     )
-    valid_from: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
+    practice: Mapped["VeterinaryPractice"] = relationship(
+        back_populates="practice_species"
     )
-    valid_until: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
-    )
-    source: Mapped[str] = mapped_column(String(255))
-    last_verified_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
-    )
-    verification_status: Mapped[str] = mapped_column(String(255), nullable=False)
 
 
 class User(Base):
