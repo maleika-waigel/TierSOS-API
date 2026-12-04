@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from database import engine
 from models import VeterinaryPractice
+from sqlalchemy import select
 
 
 with Session(engine) as session:
@@ -10,3 +11,11 @@ with Session(engine) as session:
         print(practice.name)
 
     print(f"\nAnzahl der Praxen: {len(practices)}")
+    
+
+# session = Session(engine)
+#
+#     stmt = select(User).where(User.name.in_(["spongebob", "sandy"]))
+#
+#     for user in session.scalars(stmt):
+#         print(user)

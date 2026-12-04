@@ -2,7 +2,6 @@ from pydantic import BaseModel, EmailStr, HttpUrl
 from datetime import datetime, time
 
 
-
 # class OpeningHours(BaseModel):
 #     id: int
 #     practice_id: int
@@ -67,40 +66,7 @@ class PracticeSpeciesResponse(BaseModel):
 
 
 
-# class User(BaseModel):
-#     id: int
-#     email: EmailStr
-#     hashed_password: str
-#     favorites: list[Favorite]
-#     created_at: datetime
-
-class UserCreate(BaseModel):
-    pass
-class UserUpdate(BaseModel):
-    pass
-class UserResponse(BaseModel):
-    pass
-
-
-
-# class Favorite(BaseModel):
-#     id: int
-#     user_id: int
-#     practice_id: int
-#     user: User
-#     practice: VeterinaryPractice
-#     created_at: datetime
-
-class FavoriteCreate(BaseModel):
-    pass
-class FavoriteUpdate(BaseModel):
-    pass
-class FavoriteResponse(BaseModel):
-    pass
-
-
-
-# class VeterinaryPractice(BaseModel):
+# class Vet(BaseModel):
 #     id: int
 #     name: str
 #     street: str
@@ -121,7 +87,7 @@ class FavoriteResponse(BaseModel):
 #     last_verified_at: datetime | None = None
 
 
-class VeterinaryPracticeCreate(BaseModel):
+class VetCreate(BaseModel):
     name: str
     street: str
     house_number: str
@@ -138,8 +104,16 @@ class VeterinaryPracticeCreate(BaseModel):
     practice_species: list[PracticeSpeciesCreate] | None = None
     last_verified_at: datetime | None = None
 
-class VeterinaryPracticeUpdate(BaseModel):
+class VetUpdate(BaseModel):
     pass
 
-class VeterinaryPracticeResponse(BaseModel):
-    pass
+class VetResponse(BaseModel):
+    id: int
+    name: str
+    street: str
+    house_number: str
+    postal_code: str
+    city: str
+    phone: str
+    emergency_phone: str | None = None
+    website: HttpUrl | None = None
