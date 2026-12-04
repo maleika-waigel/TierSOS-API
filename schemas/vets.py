@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, HttpUrl
+from pydantic import BaseModel, ConfigDict, EmailStr, HttpUrl
 from datetime import datetime, time
 
 
@@ -67,6 +67,8 @@ class PracticeSpeciesResponse(BaseModel):
 
 
 # class Vet(BaseModel):
+#     model_config = ConfigDict(from_attributes=True)
+#
 #     id: int
 #     name: str
 #     street: str
@@ -104,10 +106,14 @@ class VetCreate(BaseModel):
     practice_species: list[PracticeSpeciesCreate] | None = None
     last_verified_at: datetime | None = None
 
+
 class VetUpdate(BaseModel):
     pass
 
-class VetResponse(BaseModel):
+
+class VetListResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     street: str
@@ -117,3 +123,23 @@ class VetResponse(BaseModel):
     phone: str
     emergency_phone: str | None = None
     website: HttpUrl | None = None
+
+
+class VetResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    street: str
+    house_number: str
+    postal_code: str
+    city: str
+    phone: str
+    emergency_phone: str | None = None
+    email: EmailStr | None = None
+    website: HttpUrl | None = None
+    opening_hours: list[OpeningHoursResponse] | None = None
+    emergency_duty: list[EmergencyDutyResponse] | None = None
+    practice_species: list[PracticeSpeciesResponse] | None = None
+    created_at: datetime
+    last_verified_at: datetime | None = None
