@@ -2,21 +2,24 @@ from pydantic import BaseModel, ConfigDict, EmailStr, HttpUrl
 from datetime import datetime, time
 
 
-# class OpeningHours(BaseModel):
-#     id: int
-#     practice_id: int
-#     weekday: int
-#     opens_at: time
-#     closes_at: time
-
 class OpeningHoursCreate(BaseModel):
-    pass
+    weekday: int
+    opens_at: time
+    closes_at: time
 
 class OpeningHoursUpdate(BaseModel):
-    pass
+    weekday: int | None = None
+    opens_at: time | None = None
+    closes_at: time | None = None
 
 class OpeningHoursResponse(BaseModel):
-    pass
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    practice_id: int
+    weekday: int
+    opens_at: time
+    closes_at: time
 
 
 # class EmergencyDuty(BaseModel):
@@ -30,24 +33,45 @@ class OpeningHoursResponse(BaseModel):
 #     verification_status: str | None = None
 
 class EmergencyDutyCreate(BaseModel):
-    pass
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+    is_permanent: bool
+    source: str | None = None
+    last_verified_at: datetime | None = None
+    verification_status: str | None = None
+
 class EmergencyDutyUpdate(BaseModel):
-    pass
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+    is_permanent: bool | None = None
+    source: str | None = None
+    last_verified_at: datetime | None = None
+    verification_status: str | None = None
+
 class EmergencyDutyResponse(BaseModel):
-    pass
+    model_config = ConfigDict(from_attributes=True)
 
+    id: int
+    practice_id: int
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+    is_permanent: bool
+    source: str | None = None
+    last_verified_at: datetime | None = None
+    verification_status: str | None = None
 
-
-# class Species(BaseModel):
-#     id: int
-#     name: str
 
 class SpeciesCreate(BaseModel):
-    pass
+    name: str
+
 class SpeciesUpdate(BaseModel):
-    pass
+    name: str
+
 class SpeciesResponse(BaseModel):
-    pass
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
 
 
 
@@ -57,13 +81,18 @@ class SpeciesResponse(BaseModel):
 #     species_id: int
 #     species: str
 
-class PracticeSpeciesCreate(BaseModel):
-    pass
-class PracticeSpeciesUpdate(BaseModel):
-    pass
 class PracticeSpeciesResponse(BaseModel):
-    pass
+    model_config = ConfigDict(from_attributes=True)
 
+    id: int
+    practice_id: int
+    species_id: int
+    species: SpeciesResponse
+
+
+class PracticeSpeciesCreate(BaseModel):
+    practice_id: int
+    species_id: int
 
 
 # class Vet(BaseModel):
@@ -108,7 +137,21 @@ class VetCreate(BaseModel):
 
 
 class VetUpdate(BaseModel):
-    pass
+    name: str | None = None
+    street: str | None = None
+    house_number: str | None = None
+    postal_code: str | None = None
+    city: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    phone: str | None = None
+    emergency_phone: str | None = None
+    email: EmailStr | None = None
+    website: HttpUrl | None = None
+    opening_hours: list[OpeningHoursCreate] | None = None
+    emergency_duty: list[EmergencyDutyCreate] | None = None
+    practice_species: list[PracticeSpeciesCreate] | None = None
+    last_verified_at: datetime | None = None
 
 
 class VetListResponse(BaseModel):
@@ -134,6 +177,29 @@ class VetResponse(BaseModel):
     house_number: str
     postal_code: str
     city: str
+    phone: str
+    emergency_phone: str | None = None
+    email: EmailStr | None = None
+    website: HttpUrl | None = None
+    opening_hours: list[OpeningHoursResponse] | None = None
+    emergency_duty: list[EmergencyDutyResponse] | None = None
+    practice_species: list[PracticeSpeciesResponse] | None = None
+    created_at: datetime
+    last_verified_at: datetime | None = None
+
+
+class VetSearch(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    street: str
+    house_number: str
+    postal_code: str
+    city: str
+    latitude: float
+    longitude: float
+    distance: float | int
     phone: str
     emergency_phone: str | None = None
     email: EmailStr | None = None
