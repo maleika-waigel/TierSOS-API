@@ -1,8 +1,18 @@
 from fastapi import APIRouter
-from schemas.vets import VetListResponse, VetResponse, VetSearch
+from schemas.vets import (
+    VetListResponse,
+    VetResponse,
+    VetSearch
+)
 from sqlalchemy.orm import Session, selectinload
 from database import engine
-from models import VeterinaryPractice, PracticeSpecies, Species, OpeningHours, EmergencyDuty
+from models import (
+    VeterinaryPractice,
+    PracticeSpecies,
+    Species,
+    OpeningHours,
+    EmergencyDuty
+)
 from sqlalchemy import select, or_, and_
 import math
 from datetime import datetime, timezone
@@ -68,7 +78,6 @@ def get_vet(vet_id: int):
             .where(VeterinaryPractice.id == vet_id)
             .options(
                 selectinload(VeterinaryPractice.opening_hours),
-                selectinload(VeterinaryPractice.emergency_duty),
                 selectinload(VeterinaryPractice.practice_species)
                 .selectinload(PracticeSpecies.species)
             )
@@ -104,7 +113,6 @@ def search_practices(
             select(VeterinaryPractice)
             .options(
                 selectinload(VeterinaryPractice.opening_hours),
-                selectinload(VeterinaryPractice.emergency_duty),
                 selectinload(VeterinaryPractice.practice_species)
                 .selectinload(PracticeSpecies.species)
             )
