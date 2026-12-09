@@ -78,6 +78,7 @@ def get_vet(vet_id: int):
             .where(VeterinaryPractice.id == vet_id)
             .options(
                 selectinload(VeterinaryPractice.opening_hours),
+                selectinload(VeterinaryPractice.emergency_duty),
                 selectinload(VeterinaryPractice.practice_species)
                 .selectinload(PracticeSpecies.species)
             )
@@ -114,7 +115,8 @@ def search_practices(
             .options(
                 selectinload(VeterinaryPractice.opening_hours),
                 selectinload(VeterinaryPractice.practice_species)
-                .selectinload(PracticeSpecies.species)
+                .selectinload(PracticeSpecies.species),
+                selectinload(VeterinaryPractice.emergency_duty),
             )
         )
 
