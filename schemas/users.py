@@ -1,5 +1,6 @@
-from pydantic import BaseModel, EmailStr, HttpUrl
-from datetime import datetime, time
+from pydantic import BaseModel, EmailStr
+from datetime import datetime
+from vets import VetResponse
 
 
 # class User(BaseModel):
@@ -10,12 +11,23 @@ from datetime import datetime, time
 #     created_at: datetime
 
 class UserCreate(BaseModel):
-    pass
-class UserUpdate(BaseModel):
-    pass
-class UserResponse(BaseModel):
-    pass
+    email: EmailStr
+    hashed_password: str
+    favorites: list[FavoriteCreate] | None = None
+    created_at: datetime
 
+
+class UserUpdate(BaseModel):
+    email: EmailStr
+    hashed_password: str
+    favorites: list[FavoriteUpdate] | None = None
+
+
+class UserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    favorites: list[FavoriteCreate]
+    created_at: datetime
 
 
 # class Favorite(BaseModel):
@@ -27,8 +39,23 @@ class UserResponse(BaseModel):
 #     created_at: datetime
 
 class FavoriteCreate(BaseModel):
-    pass
+    user_id: int
+    practice_id: int
+    user: User
+    practice: VetResponse
+    created_at: datetime
+
+class FavoriteDelete(BaseModel):
+    user_id: int
+    practice_id: int
+    user: User
+    practice: VetResponse
+    created_at: datetime
+
+
 class FavoriteUpdate(BaseModel):
     pass
+
+
 class FavoriteResponse(BaseModel):
     pass
