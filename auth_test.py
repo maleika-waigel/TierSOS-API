@@ -1,8 +1,19 @@
+import os
 from typing import Annotated
+from dotenv import load_dotenv
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
+import jwt
+from pwdlib import PasswordHash
+
+
+load_dotenv()
+
+JWT_KEY = os.getenv("JWT_KEY")
+
 
 fake_users_db = {
     "johndoe": {
@@ -23,6 +34,8 @@ fake_users_db = {
 
 app = FastAPI()
 
+password_hash = PasswordHash.recommended()
+
 
 def fake_hash_password(password: str):
     """
@@ -32,6 +45,80 @@ def fake_hash_password(password: str):
     :return: Simulierter Hash
     """
     return "fakehashed" + password
+
+
+
+# Verwendet pwdlib und gibt den Passwort-Hash zurück.
+def create_password_hash(password: str):
+    """
+    Erstellt aus dem Passwort ein Hash.
+
+    :param password:
+    :return:
+    """
+    hash_str = password_hash.hash(password)
+
+    return hash_str
+
+
+def check_password(password: str, hash_str: str):
+    """
+    Überprüft das das Passwort gültig ist.
+
+    :param password:
+    :param hash_str:
+    :return: True | False
+    """
+    return password_hash.verify(password, hash_str)
+
+
+# Verwendet PyJWT und gibt das erzeugte JWT zurück.
+def create_jwt(user_id: int):
+    """
+    Erzeugt ein JWT und gibt es zurück.
+
+    :param user_id: Id des Benutzers, für den das Token erstellt wird.
+    :return str: Token
+    """
+    time_now = datetime.now(timezone.utc)
+    expiration_time = time_now + timedelta(minutes=30)
+
+    data = {
+        'sub': str(user_id), # Erwartet laut JWT-Spezifikation einen String
+        'exp': expiration_time
+    }
+
+    return jwt.encode(data, JWT_KEY, algorithm="HS256")
+
+
+def decode_jwt(token: str):
+    """
+    Gibt die enthaltenen Daten (Payload) als Dictionary zurück.
+
+    :return: Dict
+    """
+    return jwt.decode(
+        token,
+        JWT_KEY,
+        algorithms=["HS256"],
+        options={"require": ["exp", "sub"]}
+    )
+
+
+def check_jwt_is_valid(token: str) -> bool:
+    """
+    Überprüft ob der Token gültig ist.
+
+    :param token:
+    :return: True | False
+    """
+    try:
+        decode_jwt(token)
+        return True
+    except jwt.InvalidTokenError:
+        print("Invalid Token")
+        return False
+
 
 
 # Mit OAuth2PasswordBearer() wird festgelegt, wie FastAPI einen Token aus einer Anfrage ausliest
