@@ -5,47 +5,26 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pydantic import BaseModel
 import jwt
 from pwdlib import PasswordHash
+from database import engine
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import select
+from models import User, Favorite, VeterinaryPractice, PracticeSpecies
+
+from schemas.users import UserResponse
 
 
 load_dotenv()
+app = FastAPI()
 
 JWT_KEY = os.getenv("JWT_KEY")
 
+if not JWT_KEY:
+    raise RuntimeError("JWT_KEY ist nicht in der Umgebung konfiguriert.")
 
-fake_users_db = {
-    "johndoe": {
-        "username": "johndoe",
-        "full_name": "John Doe",
-        "email": "johndoe@example.com",
-        "hashed_password": "fakehashedsecret",
-        "disabled": False,
-    },
-    "alice": {
-        "username": "alice",
-        "full_name": "Alice Wonderson",
-        "email": "alice@example.com",
-        "hashed_password": "fakehashedsecret2",
-        "disabled": True,
-    },
-}
-
-app = FastAPI()
 
 password_hash = PasswordHash.recommended()
-
-
-def fake_hash_password(password: str):
-    """
-    Erstellt einen simulierten Hash aus dem übergebenen Passwort.
-
-    :param password: Passwort
-    :return: Simulierter Hash
-    """
-    return "fakehashed" + password
-
 
 
 # Verwendet pwdlib und gibt den Passwort-Hash zurück.
@@ -105,19 +84,19 @@ def decode_jwt(token: str):
     )
 
 
-def check_jwt_is_valid(token: str) -> bool:
-    """
-    Überprüft ob der Token gültig ist.
-
-    :param token:
-    :return: True | False
-    """
-    try:
-        decode_jwt(token)
-        return True
-    except jwt.InvalidTokenError:
-        print("Invalid Token")
-        return False
+# def check_jwt_is_valid(token: str) -> bool:
+#     """
+#     Überprüft ob der Token gültig ist.
+#
+#     :param token:
+#     :return: True | False
+#     """
+#     try:
+#         decode_jwt(token)
+#         return True
+#     except jwt.InvalidTokenError:
+#         print("Invalid Token")
+#         return False
 
 
 
@@ -125,40 +104,34 @@ def check_jwt_is_valid(token: str) -> bool:
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 
-class User(BaseModel):
-    username: str
-    email: str | None = None
-    full_name: str | None = None
-    disabled: bool | None = None
 
-
-class UserInDB(User):
-    hashed_password: str
-
-
-def get_user(db, username: str):
+def get_user_by_id(session: Session, user_id: int):
     """
-    Ruft die Benutzerinformationen inklusive gehashtem Passwort ab.
+    Ruft einen Benutzer anhand seiner ID ab.
 
-    :param db: Datenbank mit den Benutzerdaten
-    :param username: Benutzername
-    :return: UserInDB-Objekt oder None, wenn der Benutzer nicht existiert
+    :param session: Aktuelle Datenbanksitzung
+    :param user_id: ID des Benutzers
+    :return: User-Objekt oder None, wenn der Benutzer nicht existiert
     """
-    if username in db:
-        user_dict = db[username]
-        return UserInDB(**user_dict)
+    stmt = (
+        select(User)
+        .where(User.id == user_id)
+        .options(
+            selectinload(User.favorites)
+            .selectinload(Favorite.practice)
+            .selectinload(VeterinaryPractice.opening_hours),
 
+            selectinload(User.favorites)
+            .selectinload(Favorite.practice)
+            .selectinload(VeterinaryPractice.emergency_duty),
 
-def fake_decode_token(token):
-    """
-    Ermittelt den Benutzer anhand des übergebenen Tokens.
-    In diesem Beispiel wird der Token direkt als Benutzername verwendet.
-    Es findet keine echte JWT-Validierung statt.
-
-    :param token: Übergebener Token
-    :return: UserInDB-Objekt oder None, wenn der Benutzer nicht existiert
-    """
-    user = get_user(fake_users_db, token)
+            selectinload(User.favorites)
+            .selectinload(Favorite.practice)
+            .selectinload(VeterinaryPractice.practice_species)
+            .selectinload(PracticeSpecies.species)
+        )
+    )
+    user = session.scalars(stmt).one_or_none()
     return user
 
 
@@ -167,32 +140,30 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
     Ermittelt den aktuellen Benutzer anhand des übergebenen Tokens.
 
     :param token: Token, der über oauth2_scheme aus dem HTTP-Header ausgelesen wird
-    :return: UserInDB-Objekt, wenn der Benutzer existiert
+    :return: Benutzer-Objekt, wenn der Benutzer existiert
     :raises HTTPException: Wenn kein gültiger Benutzer ermittelt werden kann
     """
-    user = fake_decode_token(token)
+    try:
+        payload = decode_jwt(token)
+        user_id = int(payload["sub"])
+    except (jwt.InvalidTokenError, ValueError, KeyError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    with Session(engine) as session:
+        user = get_user_by_id(session, user_id)
+
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
     return user
-
-
-async def get_current_active_user(
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """
-    Gibt den aktuellen Benutzer zurück, wenn sein Konto aktiv ist.
-
-    :param current_user: Aktueller Benutzer, ermittelt durch get_current_user
-    :return: Aktiver Benutzer
-    :raises HTTPException: Wenn das Benutzerkonto deaktiviert ist
-    """
-    if current_user.disabled:
-        raise HTTPException(status_code=400, detail="Inactive user")
-    return current_user
 
 
 @app.post("/token")
@@ -206,30 +177,42 @@ async def login(
     """
     Überprüft die Anmeldedaten und gibt bei erfolgreicher Anmeldung einen Token zurück.
 
-    :param form_data: Anmeldedaten mit Benutzername und Passwort
+    :param form_data: Ein Objekt der Klasse OAuth2PasswordRequestForm
+        Anmeldedaten mit Benutzername und Passwort
     :return: Dictionary mit access_token und token_type
     :raises HTTPException: Wenn der Benutzer nicht existiert oder das Passwort falsch ist
     """
-    user_dict = fake_users_db.get(form_data.username)
-    if not user_dict:
+    form_email = form_data.username
+    form_password = form_data.password
+
+    # Datenbankabfrage
+    with Session(engine) as session:
+        stmt = (
+            select(User)
+            .where(User.email == form_email)
+        )
+        user = session.scalars(stmt).one_or_none()
+
+    if not user:
         raise HTTPException(status_code=400, detail="Incorrect username or password")
-    user = UserInDB(**user_dict)
-    hashed_password = fake_hash_password(form_data.password)
-    if not hashed_password == user.hashed_password:
+
+    user_id = user.id
+    db_hash = user.hashed_password
+
+    if check_password(password=form_password, hash_str=db_hash):
+        return {"access_token": create_jwt(user_id), "token_type": "bearer"}
+    else:
         raise HTTPException(status_code=400, detail="Incorrect username or password")
 
-    # `user.username` muss später der echte JWT sein
-    return {"access_token": user.username, "token_type": "bearer"}
 
-
-@app.get("/users/me")
+@app.get("/users/me", response_model=UserResponse)
 async def read_users_me(
-    current_user: Annotated[User, Depends(get_current_active_user)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ):
     """
-    Gibt das Profil des aktuell angemeldeten und aktiven Benutzers zurück.
+    Gibt das Profil des aktuell angemeldeten Benutzers zurück.
 
-    :param current_user: Aktueller Benutzer, ermittelt durch get_current_active_user
+    :param current_user: Aktueller Benutzer, ermittelt durch get_current_user
     :return: Benutzerobjekt mit den Profildaten
     """
     return current_user
