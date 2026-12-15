@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from database import engine
 from models import User
-from auth_test import create_password_hash
+from services.users_service import create_password_hash
 
 
 email = "test@google.com"

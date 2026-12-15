@@ -1,9 +1,20 @@
-from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import ForeignKey, String, DateTime, Float, UniqueConstraint, Time, Boolean
-from datetime import datetime, timezone, time
-from sqlalchemy.orm import Mapped
-from sqlalchemy.orm import mapped_column
-from sqlalchemy.orm import relationship
+from datetime import datetime, time, timezone
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    String,
+    Time,
+    UniqueConstraint
+)
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    mapped_column,
+    relationship
+)
 
 
 class Base(DeclarativeBase):
