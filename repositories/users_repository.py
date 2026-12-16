@@ -56,7 +56,7 @@ def insert_user(session: Session, email: str, password_hash: str):
     :param session: Aktuelle Datenbanksitzung
     :param email: E-Mail-Adresse des neuen Benutzers
     :param password_hash: Passwort-Hash des neuen Benutzers
-    :return: Das neu angelegte User-Objekt
+    :return: das neu angelegte User-Objekt
     """
     user = User(
         email=email,
@@ -67,6 +67,25 @@ def insert_user(session: Session, email: str, password_hash: str):
     session.commit()
 
     return get_user_by_id(session, user.id)
+
+
+def remove_user(session: Session, user_id: int) -> bool:
+    """
+    Löscht einen Benutzer inklusive seiner Favoriten.
+
+    :param session: Aktuelle Datenbanksitzung
+    :param user_id: ID des Benutzers
+    :return: True, wenn der Benutzer gelöscht wurde, sonst False
+    """
+    user = session.get(User, user_id)
+
+    if user is None:
+        return False
+
+    session.delete(user)
+    session.commit()
+
+    return True
 
 
 def email_is_unique(session: Session, email: str) -> bool:

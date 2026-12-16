@@ -4,6 +4,9 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from dotenv import load_dotenv
 from pwdlib import PasswordHash
+from sqlalchemy.orm import Session
+
+from repositories.users_repository import get_user_by_email
 
 
 load_dotenv()
@@ -70,3 +73,14 @@ def decode_jwt(token: str):
         options={"require": ["exp", "sub"]}
     )
 
+
+def authenticate_user(session: Session, email: str, password: str):
+    user = get_user_by_email(session, email)
+
+    if not user:
+        return None
+
+    if not check_password(password, user.hashed_password):
+        return None
+
+    return create_jwt(user.id)

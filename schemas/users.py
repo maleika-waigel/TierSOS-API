@@ -21,10 +21,10 @@ class UserResponse(BaseModel):
     created_at: datetime
 
 
-class UserWithHash(UserResponse):
-    hashed_password: str
-
-
 class CreateUser(BaseModel):
     email: EmailStr
     password: str
+
+
+class UserDeleteResponse(BaseModel):
+    id: int

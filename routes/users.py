@@ -1,91 +1,56 @@
-import jwt
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from database import engine
+from dependencies.auth import get_current_user
 from models import User
 from repositories.users_repository import (
-    get_user_by_email,
-    get_user_by_id,
     email_is_unique,
-    insert_user
+    insert_user,
+    remove_user
 )
-from schemas.users import UserResponse, CreateUser
+from schemas.users import UserResponse, CreateUser, UserDeleteResponse
 from services.users_service import (
-    check_password,
-    create_jwt,
-    decode_jwt,
-    create_password_hash
+    create_password_hash,
+    authenticate_user
 )
 
 
 router = APIRouter()
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
-
-
-def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
-    """
-    Ermittelt den aktuellen Benutzer anhand des übergebenen Tokens.
-
-    :param token: Token, der über oauth2_scheme aus dem HTTP-Header ausgelesen wird
-    :return: Benutzer-Objekt, wenn der Benutzer existiert
-    :raises HTTPException: Wenn kein gültiger Benutzer ermittelt werden kann
-    """
-    try:
-        payload = decode_jwt(token)
-        user_id = int(payload["sub"])
-    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    with Session(engine) as session:
-        user = get_user_by_id(session, user_id)
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    return user
-
 
 @router.post("/api/v1/auth/login")
 def login(
-        form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
 ):
     """
-    Überprüft die Anmeldedaten und gibt bei erfolgreicher Anmeldung einen Token zurück.
+    Überprüft die Anmeldedaten und gibt bei erfolgreicher Anmeldung einen
+    Token zurück.
 
     :param form_data: Ein Objekt der Klasse OAuth2PasswordRequestForm
         Anmeldedaten mit Benutzername und Passwort
     :return: Dictionary mit access_token und token_type
-    :raises HTTPException: Wenn der Benutzer nicht existiert oder das Passwort falsch ist
+    :raises HTTPException: Wenn der Benutzer nicht existiert oder das
+    Passwort falsch ist
     """
-    form_email = form_data.username
-    form_password = form_data.password
-
     with Session(engine) as session:
-        user = get_user_by_email(session, form_email)
+        token = authenticate_user(
+            session,
+            form_data.username,
+            form_data.password
+        )
 
-    if not user:
-        raise HTTPException(status_code=400, detail="Incorrect username or password")
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
 
-    user_id = user.id
-    db_hash = user.hashed_password
-
-    if check_password(password=form_password, hash_str=db_hash):
-        return {"access_token": create_jwt(user_id), "token_type": "bearer"}
-    else:
-        raise HTTPException(status_code=400, detail="Incorrect username or password")
+    return {"access_token": token, "token_type": "bearer"}
 
 
 @router.get("/api/v1/users/me", response_model=UserResponse)
@@ -115,7 +80,10 @@ def create_user(user_data: CreateUser):
     with Session(engine) as session:
 
         if not email_is_unique(session, email):
-            raise HTTPException(status_code=400, detail="Email already registered")
+            raise HTTPException(
+                status_code=400,
+                detail="Email already registered"
+            )
 
         hashed_password = create_password_hash(password)
 
@@ -124,17 +92,23 @@ def create_user(user_data: CreateUser):
         return user
 
 
+@router.delete("/api/v1/users/me", response_model=UserDeleteResponse)
+def delete_user(
+        current_user: Annotated[User, Depends(get_current_user)]
+):
+    """
+    Eigenes Benutzerkonto löschen.
 
+    :param: current_user: angemeldeter Benutzer
+    :return:
+    """
+    user_id = current_user.id
 
+    with Session(engine) as session:
+        if not remove_user(session, user_id):
+            raise HTTPException(
+                status_code=404,
+                detail="User not found"
+            )
 
-#
-#
-# @router.delete("/api/v1/users/me")
-# def delete_user():
-#     """
-#     Eigenes Benutzerkonto löschen.
-#
-#     :param:
-#     :return:
-#     """
-#     pass
+    return {"id": user_id}
