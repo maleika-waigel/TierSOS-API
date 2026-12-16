@@ -225,4 +225,3 @@ frontend/.DS_Store
 .env
 
 *.db
-check_db.py
