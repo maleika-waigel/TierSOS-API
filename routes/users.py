@@ -9,13 +9,16 @@ from database import engine
 from models import User
 from repositories.users_repository import (
     get_user_by_email,
-    get_user_by_id
+    get_user_by_id,
+    email_is_unique,
+    insert_user
 )
-from schemas.users import UserResponse
+from schemas.users import UserResponse, CreateUser
 from services.users_service import (
     check_password,
     create_jwt,
-    decode_jwt
+    decode_jwt,
+    create_password_hash
 )
 
 
@@ -35,7 +38,7 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
     try:
         payload = decode_jwt(token)
         user_id = int(payload["sub"])
-    except (jwt.InvalidTokenError, ValueError, KeyError):
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated",
@@ -87,7 +90,7 @@ def login(
 
 @router.get("/api/v1/users/me", response_model=UserResponse)
 def get_user(
-    current_user: Annotated[User, Depends(get_current_user)]
+        current_user: Annotated[User, Depends(get_current_user)]
 ):
     """
     Gibt das Profil des aktuell angemeldeten Benutzers zurück.
@@ -98,15 +101,32 @@ def get_user(
     return current_user
 
 
-# @router.post("/api/v1/auth/register")
-# def create_user():
-#     """
-#     Neuen Benutzer registrieren.
-#
-#     :param:
-#     :return:
-#     """
-#     pass
+@router.post("/api/v1/auth/register", response_model=UserResponse)
+def create_user(user_data: CreateUser):
+    """
+    Neuen Benutzer registrieren.
+
+    :param: user_data: Registrierungsdaten des neuen Benutzers
+    :return: Neu angelegtes Benutzerobjekt
+    """
+    email = user_data.email
+    password = user_data.password
+
+    with Session(engine) as session:
+
+        if not email_is_unique(session, email):
+            raise HTTPException(status_code=400, detail="Email already registered")
+
+        hashed_password = create_password_hash(password)
+
+        user = insert_user(session, email, hashed_password)
+
+        return user
+
+
+
+
+
 #
 #
 # @router.delete("/api/v1/users/me")

@@ -47,3 +47,38 @@ def get_user_by_email(session: Session, form_email: str):
         .where(User.email == form_email)
     )
     return session.scalars(stmt).one_or_none()
+
+
+def insert_user(session: Session, email: str, password_hash: str):
+    """
+    Fügt einen neuen Benutzer in die Datenbank ein.
+
+    :param session: Aktuelle Datenbanksitzung
+    :param email: E-Mail-Adresse des neuen Benutzers
+    :param password_hash: Passwort-Hash des neuen Benutzers
+    :return: Das neu angelegte User-Objekt
+    """
+    user = User(
+        email=email,
+        hashed_password=password_hash
+    )
+
+    session.add(user)
+    session.commit()
+
+    return get_user_by_id(session, user.id)
+
+
+def email_is_unique(session: Session, email: str) -> bool:
+    """
+    Prüft, ob eine E-Mail-Adresse bereits in der Datenbank vorhanden ist.
+
+    :param session: Aktuelle Datenbanksitzung
+    :param email: E-Mail-Adresse
+    :return: True | False
+    """
+    stmt = (
+        select(User)
+        .where(User.email == email)
+    )
+    return session.scalars(stmt).one_or_none() is None

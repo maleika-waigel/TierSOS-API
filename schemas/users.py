@@ -23,3 +23,8 @@ class UserResponse(BaseModel):
 
 class UserWithHash(UserResponse):
     hashed_password: str
+
+
+class CreateUser(BaseModel):
+    email: EmailStr
+    password: str
