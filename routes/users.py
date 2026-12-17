@@ -69,10 +69,11 @@ def get_user(
 @router.post("/api/v1/auth/register", response_model=UserResponse)
 def create_user(user_data: CreateUser):
     """
-    Neuen Benutzer registrieren.
+    Legt einen neuen Benutzer an.
 
-    :param: user_data: Registrierungsdaten des neuen Benutzers
+    :param user_data: Registrierungsdaten mit E-Mail-Adresse und Passwort
     :return: Neu angelegtes Benutzerobjekt
+    :raises HTTPException: Wenn die E-Mail-Adresse bereits registriert ist
     """
     email = user_data.email
     password = user_data.password
@@ -97,10 +98,11 @@ def delete_user(
         current_user: Annotated[User, Depends(get_current_user)]
 ):
     """
-    Eigenes Benutzerkonto löschen.
+    Löscht das Benutzerkonto des aktuell angemeldeten Benutzers.
 
-    :param: current_user: angemeldeter Benutzer
-    :return:
+    :param current_user: Aktueller Benutzer, ermittelt durch get_current_user
+    :return: Dictionary mit der ID des gelöschten Benutzers
+    :raises HTTPException: Wenn das Benutzerkonto nicht gelöscht werden konnte
     """
     user_id = current_user.id
 
